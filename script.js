@@ -20,7 +20,7 @@ const MTEJA=[['name','Jina kamili','req'],['phone','Namba ya simu','req'],['regi
 ['skin','Aina ya ngozi',['','Kawaida','Mafuta','Kavu','Mchanganyiko','Nyeti']],['hair','Aina ya nywele',['','Asili','Zenye dawa','Kavu','Zenye mafuta','Locs','Nyingine']],
 ['skinC','Changamoto za ngozi',{m:['Acne','Chunusi','Madoa meusi','Hyperpigmentation','Ngozi ya mafuta','Ngozi kavu','Ngozi nyeti','Rangi isiyo sawa']}],['skinX','Changamoto nyingine za ngozi'],
 ['hairC','Changamoto za nywele',{m:['Kukatika','Mba','Ukavu','Kutokua','Muwasho']}],['hairX','Changamoto nyingine za nywele'],
-['pref','Mapendeleo ya bidhaa','area'],['group','Kundi la mteja'],['follow','Mawasiliano na ufuatiliaji','area'],['notes','Maelezo ya ziada','area']];
+['pref','Mapendeleo ya bidhaa','area'],['ask','Alichoulizia (bidhaa au huduma)'],['group','Kundi la mteja'],['follow','Mawasiliano na ufuatiliaji','area'],['notes','Maelezo ya ziada','area']];
 const BIDHAA=[['name','Jina la bidhaa','req'],['brand','Brand'],['cat','Kundi'],['buy','Bei ya kununulia','num'],['supplier','Niliponunua (duka/msambazaji na mahali)'],['sell','Bei ya kuuza','num'],['qty','Idadi iliyopo','num'],['min','Tahadhari ikifika','num'],['desc','Maelezo','area']];
 
 function fomu(F,o){
@@ -74,9 +74,11 @@ function wasifu(id){
   <h2>Historia ya manunuzi</h2><p>Mara ${S.length} · ${tsh(jumla(S,'total'))}</p><ul>${historia(S)}</ul>
   <button onclick="hariri('customers','${id}')">Hariri</button> <button onclick="futa('customers','${id}')">Futa</button>`);
 }
+const mwisho=c=>za(c.id).map(s=>s.date).sort().pop();
+const AUTO={'@sana':c=>za(c.id).length>=3,'@muda':c=>mwisho(c)&&Date.now()-new Date(mwisho(c))>60*864e5,'@ulizia':c=>c.ask};
 function orodhaWateja(){
   const q=$('q').value.toLowerCase(), g=$('g').value;
-  $('o').innerHTML=D.customers.filter(c=>(c.name+c.phone).toLowerCase().includes(q)&&(!g||c.group===g)).map(c=>`<li onclick="wasifu('${c.id}')"><b>${E(c.name)}</b><br>${E(c.phone)} ${za(c.id).length>1?'· Anarudia':''}</li>`).join('')||'<li>Hakuna mteja.</li>';
+  $('o').innerHTML=[...D.customers].sort((a,b)=>g==='@sana'?jumla(za(b.id),'total')-jumla(za(a.id),'total'):0).filter(c=>(c.name+c.phone).toLowerCase().includes(q)&&(!g||(AUTO[g]?AUTO[g](c):c.group===g))).map(c=>`<li onclick="wasifu('${c.id}')"><b>${E(c.name)}</b><br>${E(c.phone)} · Manunuzi ${za(c.id).length} (${tsh(jumla(za(c.id),'total'))})${mwisho(c)?' · Mwisho '+mwisho(c):''}${c.ask?'<br>Aliulizia: '+E(c.ask):''}</li>`).join('')||'<li>Hakuna mteja.</li>';
 }
 function mauzo(){
   const chagua=(a,f)=>a.map(x=>`<option value="${x.id}">${E(f(x))}</option>`).join('');
@@ -174,7 +176,7 @@ function fungua(p){
   document.querySelectorAll('nav button').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('dashibodi').hidden=p!=='dashibodi'; $('sehemu').hidden=p==='dashibodi';
   if(p==='dashibodi')dashibodi();
-  else if(p==='Wateja'){onyesha(`<button onclick="hariri('customers')">+ Mteja mpya</button><input id="q" placeholder="Tafuta jina au simu" oninput="orodhaWateja()"><select id="g" onchange="orodhaWateja()"><option value="">Makundi yote</option>${[...new Set(D.customers.map(c=>c.group).filter(Boolean))].map(g=>`<option value="${E(g)}">${E(g)}</option>`).join('')}</select><ul id="o"></ul>`);orodhaWateja()}
+  else if(p==='Wateja'){onyesha(`<button onclick="hariri('customers')">+ Mteja mpya</button><input id="q" placeholder="Tafuta jina au simu" oninput="orodhaWateja()"><select id="g" onchange="orodhaWateja()"><option value="">Makundi yote</option><option value="@sana">Wanaonunua sana (mara 3+)</option><option value="@muda">Hawajanunua siku 60+</option><option value="@ulizia">Walioulizia</option>${[...new Set(D.customers.map(c=>c.group).filter(Boolean))].map(g=>`<option value="${E(g)}">${E(g)}</option>`).join('')}</select><ul id="o"></ul>`);orodhaWateja()}
   else if(p==='Bidhaa')onyesha(`<button onclick="hariri('products')">+ Bidhaa mpya</button><ul>${D.products.map(x=>`<li><b>${E(x.name)}</b> ${E(x.brand)} · ${E(x.cat)}<br>Stock ${x.qty} · Nunua ${tsh(x.buy)} · Kutoka: ${E(x.supplier)||'-'}<br> Uza ${tsh(x.sell)} · Faida ${tsh(x.sell-x.buy)}<br>${E(x.desc)}<br><button onclick="hariri('products','${x.id}')">Hariri</button> <button onclick="futa('products','${x.id}')">Futa</button></li>`).join('')}</ul>`);
   else if(p==='Mauzo')mauzo();
   else ripoti();
